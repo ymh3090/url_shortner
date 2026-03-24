@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>URL Shortener</title>
+</head>
+<body>
+
+  <h1>URL Shortener</h1>
+
+  <label for="urlInput">Paste your long URL here:</label><br />
+  <input type="text" id="urlInput" size="60" placeholder="https://example.com/very/long/path..." />
+  <button onclick="shorten()">Shorten</button>
+
+  <p id="result"></p>
+  <p id="error" style="color:red;"></p>
+
+  <hr />
+  <h2>All shortened URLs</h2>
+  <button onclick="loadHistory()">Refresh list</button>
+  <table border="1" cellpadding="4" id="historyTable">
+    <thead>
+      <tr>
+        <th>Short URL</th>
+        <th>Original URL</th>
+        <th>Created at</th>
+      </tr>
+    </thead>
+    <tbody id="historyBody">
+      <tr><td colspan="3">Click "Refresh list" to load</td></tr>
+    </tbody>
+  </table>
+
+  <script>
+    async function shorten() {
+      // Clear previous messages
+      document.getElementById("result").textContent = "";
+      document.getElementById("error").textContent  = "";
+
+      const url = document.getElementById("urlInput").value.trim();
+      if (!url) {
+        document.getElementById("error").textContent = "Please enter a URL.";
+        return;
+      }
+
+      // fetch() is the browser's built-in way to make HTTP requests.
+      // We POST to our Express API with the URL as JSON in the body.
+      const response = await fetch("/api/shorten", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url })        // turns the JS object into a JSON string
+      });
+
+      const data = await response.json();   // parse the JSON the server sent back
+
+      if (!response.ok) {
+        // response.ok is true for 200-299 status codes, false otherwise
+        document.getElementById("error").textContent = data.error;
+        return;
+      }
+
+      // Show a clickable link
+      document.getElementById("result").innerHTML =
+        `Short URL: <a href="${data.shortUrl}" target="_blank">${data.shortUrl}</a>`;
+
+      loadHistory(); // auto-refresh the table
+    }
+
+    async function loadHistory() {
+      const response = await fetch("/api/urls");
+      const rows     = await response.json();
+
+      const tbody = document.getElementById("historyBody");
+      if (rows.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='3'>No URLs yet.</td></tr>";
+        return;
+      }
+
+      // Build table rows from the array the API returned
+      tbody.innerHTML = rows.map(row => `
+        <tr>
+          <td><a href="/${row.short_code}" target="_blank">
+            http://localhost:3000/${row.short_code}
+          </a></td>
+          <td>${row.long_url}</td>
+          <td>${row.created_at}</td>
+        </tr>
+      `).join("");
+    }
+
+    // Load history on page open
+    loadHistory();
+  </script>
+
+</body>
+</html>
