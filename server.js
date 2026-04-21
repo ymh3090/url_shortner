@@ -110,7 +110,7 @@ app.post("/api/shorten", (req, res) => {
   // nanoid(6) produces a 6-character random string, e.g. "V1StGX"
   // The loop handles the astronomically-unlikely case of a collision
   let shortCode;
-  let attempts = 0;
+  let attempts = 0;//num of
   do {
     shortCode = nanoid(6);
     attempts++;
